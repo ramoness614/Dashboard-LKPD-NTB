@@ -1239,7 +1239,10 @@ app.addEventListener('click',e=>{
   const t=e.target.closest('[data-act]'); if(!t) return;
   const a=t.dataset;
   switch(a.act){
-    case 'view': setState({view:a.view,navOpen:false}); break;
+    case 'view':
+      // live backend: admin work happens on the dedicated panel (admin.html)
+      if(a.view==='admin' && insforgeOn()){ window.location.href='admin'; break; }
+      setState({view:a.view,navOpen:false}); break;
     case 'navtoggle': setState({navOpen:!state.navOpen}); break;
     case 'navclose': setState({navOpen:false}); break;
     case 'godetail': setState({region:a.region,view:'detail'}); break;

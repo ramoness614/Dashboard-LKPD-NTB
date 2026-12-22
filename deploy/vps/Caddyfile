@@ -1,0 +1,60 @@
+# Dashboard LKPD NTB — web entry point on the VPS (/opt/lkpd).
+#
+# One origin serves everything:
+#   /api/*, /functions/*, /socket.io/*  -> self-hosted InsForge (127.0.0.1:7130)
+#   /admin                               -> admin.html (Panel Admin)
+#   everything else                      -> static dashboard in /srv/lkpd
+#
+# Settings (in /opt/lkpd/.env, read by docker-compose.yml):
+#   SITE_DOMAIN  domain with automatic HTTPS (Let's Encrypt). Needs a DNS A
+#                record -> the VPS IP and ports 80 + 443 open. Until DNS
+#                resolves, Caddy just keeps retrying the certificate.
+#   IP_MODE      what http://<server-ip> does:
+#                  serve    -> serve the site over plain HTTP (before the domain works)
+#                  redirect -> send everyone to https://SITE_DOMAIN (once it works)
+
+(app) {
+	encode zstd gzip
+
+	@backend path /api/* /functions/* /socket.io/*
+	handle @backend {
+		reverse_proxy 127.0.0.1:7130
+	}
+
+	handle {
+		root * /srv/lkpd
+		try_files {path} {path}.html /index.html
+		file_server
+	}
+
+	# Dashboard code changes often; never let browsers keep a stale copy.
+	@pages path / /index.html /admin /admin.html /insforge-config.js /web/*
+	header @pages Cache-Control "no-cache"
+
+	@admin path /admin /admin.html
+	header @admin X-Robots-Tag "noindex, nofollow"
+
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		X-Frame-Options SAMEORIGIN
+		-Server
+	}
+}
+
+(ip-serve) {
+	import app
+}
+
+(ip-redirect) {
+	redir https://{$SITE_DOMAIN}{uri} permanent
+}
+
+{$SITE_DOMAIN:ntb.lkpd.cloud} {
+	import app
+}
+
+# Bare IP / any other host name over HTTP.
+:80 {
+	import ip-{$IP_MODE:serve}
+}

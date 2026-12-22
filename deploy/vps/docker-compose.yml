@@ -1,0 +1,21 @@
+# Caddy for Dashboard LKPD NTB. Lives in /opt/lkpd on the VPS.
+# InsForge itself runs separately from /opt/insforge (official compose).
+services:
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    # host network: reach InsForge on 127.0.0.1:7130 and bind 80/443 directly
+    network_mode: host
+    environment:
+      - SITE_DOMAIN=${SITE_DOMAIN:-ntb.lkpd.cloud}
+      - IP_MODE=${IP_MODE:-serve}
+    volumes:
+      # :z relabels for SELinux (AlmaLinux)
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro,z
+      - ./site:/srv/lkpd:ro,z
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  caddy_data:
+  caddy_config:

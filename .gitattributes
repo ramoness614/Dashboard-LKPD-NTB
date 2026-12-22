@@ -1,0 +1,4 @@
+# Files copied to / run on the Linux VPS must keep LF line endings.
+*.sh text eol=lf
+deploy/vps/Caddyfile text eol=lf
+deploy/vps/*.yml text eol=lf
