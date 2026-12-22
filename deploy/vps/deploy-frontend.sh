@@ -10,5 +10,5 @@ DEST=/opt/lkpd/site
 cd "$(dirname "$0")/../.."
 ssh "root@$VPS" "mkdir -p $DEST/web"
 scp -q index.html admin.html insforge-config.js "root@$VPS:$DEST/"
-scp -q web/insforge-client.js web/admin.js "root@$VPS:$DEST/web/"
+scp -q web/insforge-client.js web/admin.js web/ntb-map3d.js "root@$VPS:$DEST/web/"
 echo "Frontend uploaded to $VPS:$DEST (Caddy serves it immediately)."
