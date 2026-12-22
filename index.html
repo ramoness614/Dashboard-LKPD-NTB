@@ -79,6 +79,67 @@
     .m3d-hint{display:none}
   }
 </style>
+<style>
+  /* ---------- Region skyline (Perbandingan Antar Daerah) ---------- */
+  .sky-root{color:var(--text,#16271E);background:var(--surface,#fff);font-family:inherit}
+  .sky-top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}
+  .sky-cap{font-size:11.5px;color:var(--muted,#62736A);font-weight:600;min-width:0}
+  .sky-toggle{position:relative;display:inline-flex;flex-shrink:0;border:1px solid var(--border,#dce6dd);border-radius:8px;padding:2px}
+  .sky-thumb{position:absolute;top:2px;bottom:2px;left:2px;width:30px;border-radius:6px;background:var(--text,#16271E);transition:transform .5s cubic-bezier(.65,0,.35,1)}
+  .sky-root.is3d .sky-thumb{transform:translateX(100%)}
+  .sky-toggle button{position:relative;z-index:1;width:30px;height:26px;display:grid;place-items:center;border:0;background:none;color:var(--muted,#62736A);cursor:pointer;transition:color .5s;padding:0}
+  .sky-root:not(.is3d) .sky-toggle button[data-v="2d"],.sky-root.is3d .sky-toggle button[data-v="3d"]{color:var(--surface,#fff)}
+  .sky-frame{position:relative;border:1px solid var(--border,#dce6dd);border-radius:12px;padding:12px}
+  .sky-stage{position:relative;width:100%;height:150px;overflow:hidden;border-radius:8px}
+  .sky-stage:has(canvas:focus-visible){outline:2px solid var(--gold,#D4AF37);outline-offset:3px}
+  .sky-stage canvas{position:absolute;top:0;left:0;display:block;outline:none;touch-action:pan-y;max-width:none}
+  .sky-tip{position:absolute;top:12px;left:12px;z-index:5;pointer-events:none;white-space:nowrap;border-radius:7px;padding:6px 10px;font-size:11.5px;line-height:1.15;background:var(--text,#16271E);color:var(--surface,#fff);opacity:0;transition:opacity .15s;box-shadow:0 10px 24px -10px rgba(0,0,0,.5)}
+  .sky-tip.show{opacity:1}
+  .sky-tip span{opacity:.8}
+  .sky-tip::after{content:'';position:absolute;top:100%;left:var(--arrow,50%);margin-left:-5px;border:5px solid transparent;border-top-color:var(--text,#16271E)}
+  .sky-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px;margin-top:12px}
+  .sky-stat-l{font-size:10.5px;color:var(--muted,#62736A);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sky-stat-v{font-size:15px;font-weight:800;color:var(--green2,#289865);font-variant-numeric:tabular-nums;margin-top:2px;white-space:nowrap}
+  .sky-stat-s{font-size:10.5px;color:var(--muted,#62736A);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sky-foot{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-top:10px;font-size:10.5px;color:var(--muted,#62736A)}
+  .sky-legend{display:flex;align-items:center;gap:4px}
+  .sky-legend span{margin:0 2px}
+  .sky-legend button{width:11px;height:11px;border:0;border-radius:2px;padding:0;cursor:pointer;transition:transform .3s,background-color .5s;box-shadow:inset 0 0 0 1px rgba(127,127,127,.15)}
+  .sky-legend button:hover{transform:scale(1.25)}
+</style>
+<style>
+  /* ---------- Animated donut (Detail Daerah › Komposisi Belanja) ---------- */
+  .dn-root{display:flex;flex-direction:column;align-items:center}
+  .dn-chart{position:relative;margin:2px 0 16px}
+  .dn-chart svg{display:block;overflow:visible}
+  .dn-track{stroke:var(--surface2,#EAF1EA);opacity:.8}
+  .dn-seg{stroke-dasharray:0 var(--c);animation:dn-draw var(--t) cubic-bezier(.25,.8,.35,1) var(--d) both;transform-box:view-box;transform-origin:center;transition:transform .2s ease-out,filter .2s ease-out,opacity .2s;cursor:pointer;outline:none}
+  @keyframes dn-draw{from{stroke-dasharray:0 var(--c);stroke-opacity:0}6%{stroke-opacity:1}to{stroke-dasharray:var(--len) var(--c);stroke-opacity:1}} /* stroke-opacity, so hover dimming (opacity) still applies after the fill */
+  .dn-root.dn-has .dn-seg{opacity:.42}
+  .dn-root .dn-seg.on{opacity:1;transform:scale(1.045);filter:drop-shadow(0 0 6px var(--glow)) brightness(1.1)}
+  .dn-center{position:absolute;display:flex;align-items:center;justify-content:center;pointer-events:none;text-align:center}
+  .dn-in{display:flex;flex-direction:column;align-items:center;gap:2px;max-width:100%}
+  .dn-in.pop{animation:dn-pop .22s cubic-bezier(.2,.9,.3,1)}
+  @keyframes dn-pop{from{opacity:0;transform:scale(.9)}to{opacity:1;transform:none}}
+  .dn-l{font-size:10.5px;font-weight:600;color:var(--muted,#62736A);max-width:120px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .dn-v{font-size:18px;font-weight:800;letter-spacing:-.4px;font-variant-numeric:tabular-nums;line-height:1.15}
+  .dn-p{font-size:12px;font-weight:700;color:var(--muted,#62736A);min-height:0}
+  .dn-p:empty{display:none}
+  .dn-legend{display:flex;flex-direction:column;gap:3px;width:100%;padding-top:12px;border-top:1px solid var(--border,#dce6dd)}
+  .dn-row{display:flex;align-items:center;gap:9px;padding:6px 8px;border-radius:8px;cursor:pointer;opacity:0;transform:translateX(-14px);animation:dn-in .4s ease-out var(--ld) forwards;transition:background .2s}
+  @keyframes dn-in{to{opacity:1;transform:none}}
+  .dn-row.on{background:var(--surface2,#EAF1EA)}
+  .dn-dot{width:11px;height:11px;border-radius:50%;flex-shrink:0;transition:transform .2s}
+  .dn-row.on .dn-dot{transform:scale(1.3)}
+  .dn-name{flex:1;font-size:12px;font-weight:600}
+  .dn-pct{font-size:12px;font-weight:700;color:var(--muted,#62736A);font-variant-numeric:tabular-nums}
+  .dn-amt{width:84px;text-align:right;font-size:12px;font-weight:700;font-variant-numeric:tabular-nums}
+  @media (prefers-reduced-motion: reduce){
+    .dn-seg{animation:none;stroke-dasharray:var(--len) var(--c)}
+    .dn-row{animation:none;opacity:1;transform:none}
+    .dn-in.pop{animation:none}
+  }
+</style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 </head>
 <body>
@@ -93,6 +154,8 @@ window.NTB_MAP={"ntb":{"viewBox":"0 0 760 251","regions":[{"id":"lobar","kabkot"
 <script src="insforge-config.js"></script>
 <script src="web/insforge-client.js"></script>
 <script src="web/ntb-map3d.js"></script>
+<script src="web/skyline-chart.js"></script>
+<script src="web/donut-chart.js"></script>
 
 <!-- ===== Dashboard application ===== -->
 <script>
@@ -584,6 +647,7 @@ function da(obj){ return Object.keys(obj).map(k=>'data-'+k+'="'+String(obj[k]).r
  * VIEW TEMPLATES
  * ========================================================================= */
 const PALETTE=['#1B6744','#D4AF37','#289865','#7A631A'];
+let SKY_OPTS=null; // set by viewBeranda, consumed by the skyline chart after render()
 let MAP3D_OPTS=null; // set by viewBeranda, consumed by the 3D map after render()
 let YEARS=[2021,2022,2023,2024,2025]; // trend/history axis; narrowed to real DB years when InsForge is configured
 let YEARS_DYNAMIC=YEARS.slice(); // year selector list; set from DB when InsForge is configured
@@ -683,10 +747,21 @@ function viewBeranda(){
       <div style="width:100%;max-width:26px;border-radius:5px 5px 2px 2px;background:${S.region===d.r.id?'var(--gold,#D4AF37)':'var(--green2,#289865)'};height:${Math.round(Math.abs(mval(d))/maxBar*150)}px;transition:height .4s"></div>
       <div style="font-size:9px;font-weight:600;color:var(--muted,#62736A);writing-mode:vertical-rl;transform:rotate(180deg);height:38px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${d.r.short}</div>
     </button>`).join('');
+  // skyline (web/skyline-chart.js) is mounted into #sky-host after render(); the bars are its fallback
+  const skyRows=metrics.map(m=>({id:m.id,label:m.label}));
+  const skyVal=(m,d)=>m==='pendapatan'?d.f.realizedRev:m==='belanja'?d.f.realizedExp:m==='silpa'?DataService.silpa(d.r.id,year):Math.abs(d.f.financing);
+  SKY_OPTS={
+    caption:'Warna & tinggi relatif per metrik · TA '+year,
+    cols:barData.map(d=>({id:d.r.id,label:d.r.short,name:d.r.name})),
+    rows:skyRows,
+    values:skyRows.map(m=>barData.map(d=>skyVal(m.id,d))),
+    activeRow:S.metric, fmt:(v)=>fmt(v),
+    onCellClick:(region)=>setState({region,view:'detail'})
+  };
   const barsCard=`<div style="background:var(--surface,#fff);border:1px solid var(--border,#dce6dd);border-radius:16px;padding:17px 18px">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px"><h3 style="font-size:14.5px;font-weight:700">Perbandingan Antar Daerah</h3></div>
-      <div style="display:flex;gap:5px;margin:10px 0 6px">${metricTabs}</div>
-      <div style="display:flex;align-items:flex-end;gap:6px;height:170px;padding-top:10px">${bars}</div>
+      <div style="display:flex;gap:5px;margin:10px 0 10px;flex-wrap:wrap">${metricTabs}</div>
+      <div id="sky-host"><div style="display:flex;align-items:flex-end;gap:6px;height:170px;padding-top:10px">${bars}</div></div>
     </div>`;
 
   // ---- Ranking by metric ----
@@ -697,7 +772,7 @@ function viewBeranda(){
     <button ${da({act:'godetail',region:d.r.id})} style="display:flex;align-items:center;gap:10px;background:none;border:0;padding:0;cursor:pointer;text-align:left;width:100%">
       <span style="width:19px;font-size:12px;font-weight:800;color:var(--gold-dark,#7A631A);font-variant-numeric:tabular-nums">${i+1}</span>
       <span style="flex:1;min-width:0;font-size:12px;font-weight:600;color:${rankColor};white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${d.r.name}</span>
-      <div style="width:64px;height:6px;border-radius:5px;background:var(--surface2,#EAF1EA);overflow:hidden"><div style="height:100%;border-radius:5px;background:var(--green2,#289865);width:${Math.round(Math.abs(mval(d))/maxM*100)}%"></div></div>
+      <div style="width:48px;flex-shrink:0;height:6px;border-radius:5px;background:var(--surface2,#EAF1EA);overflow:hidden"><div style="height:100%;border-radius:5px;background:var(--green2,#289865);width:${Math.round(Math.abs(mval(d))/maxM*100)}%"></div></div>
       <span style="width:48px;text-align:right;font-size:12px;font-weight:800;color:${rankColor};font-variant-numeric:tabular-nums">${fmtShort(mval(d))}</span>
     </button>`).join('');
   const rankMetricCard=`<div style="background:var(--surface,#fff);border:1px solid var(--border,#dce6dd);border-radius:16px;padding:17px 18px;flex:1">
@@ -745,7 +820,7 @@ function viewBeranda(){
     </div>
     <div class="l-kpi" style="display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:18px">${kpiHtml}</div>
     <div style="margin-bottom:14px">${mapCard}</div>
-    <div class="l-split" style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+    <div class="l-split" style="display:grid;grid-template-columns:1.35fr 1fr;gap:14px">
       <div style="display:flex;flex-direction:column;gap:14px;min-width:0">${barsCard}</div>
       <div style="display:flex;flex-direction:column;gap:14px;min-width:0">${rankMetricCard}</div>
     </div>
@@ -772,6 +847,9 @@ function viewDetail(){
   const comp=DataService.belanjaComp(S.region,year);
   const compTotal=comp.reduce((s,x)=>s+x.value,0)||1;
   const segs=comp.map(c=>({label:c.label,v:c.value/compTotal,color:c.color}));
+  const donutOpts={ totalLabel:'Total Belanja', totalTxt:fmt(df.realizedExp), size:200, stroke:26,
+    segments:segs.map(s=>({label:s.label,color:s.color,share:s.v,pctTxt:fmtPct(s.v*100),amountTxt:fmt(df.realizedExp*s.v)})) };
+  // fallback (static conic-gradient) if web/donut-chart.js did not load
   let acc=0; const stops=segs.map(s=>{const a=acc*360,b=(acc+s.v)*360;acc+=s.v;return s.color+' '+a.toFixed(1)+'deg '+b.toFixed(1)+'deg';});
   const donutLegend=segs.map(s=>`<div style="display:flex;align-items:center;gap:9px">
       <span style="width:11px;height:11px;border-radius:3px;background:${s.color};flex-shrink:0"></span>
@@ -828,7 +906,7 @@ function viewDetail(){
     <div class="l-split" style="display:grid;grid-template-columns:340px 1fr;gap:14px">
       <div style="background:var(--surface,#fff);border:1px solid var(--border,#dce6dd);border-radius:16px;padding:18px 20px">
         <h3 style="font-size:14.5px;font-weight:700;margin-bottom:14px">Komposisi Belanja</h3>
-        <div style="display:flex;justify-content:center;margin:4px 0 16px">
+        ${window.DonutChart ? window.DonutChart.html(donutOpts) : `<div style="display:flex;justify-content:center;margin:4px 0 16px">
           <div style="position:relative;width:182px;height:182px;border-radius:50%;background:conic-gradient(${stops.join(',')})">
             <div style="position:absolute;inset:30px;border-radius:50%;background:var(--surface,#fff);display:flex;flex-direction:column;align-items:center;justify-content:center">
               <div style="font-size:10px;color:var(--muted,#62736A);font-weight:600">Total Belanja</div>
@@ -836,7 +914,7 @@ function viewDetail(){
             </div>
           </div>
         </div>
-        <div style="display:flex;flex-direction:column;gap:9px">${donutLegend}</div>
+        <div style="display:flex;flex-direction:column;gap:9px">${donutLegend}</div>`}
       </div>
       <div style="display:flex;flex-direction:column;gap:14px;min-width:0">
         ${detTrend}
@@ -1264,6 +1342,8 @@ function render(){
   </div>`;
   const m3dHost=document.getElementById('ntb3d-host');
   if(m3dHost && window.NTB3D && MAP3D_OPTS) window.NTB3D.mount(m3dHost, MAP3D_OPTS);
+  const skyHost=document.getElementById('sky-host');
+  if(skyHost && window.NTBSkyline && SKY_OPTS) window.NTBSkyline.mount(skyHost, SKY_OPTS);
 }
 
 /* =========================================================================
