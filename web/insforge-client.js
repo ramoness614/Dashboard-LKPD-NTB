@@ -13,8 +13,10 @@
  *   store: { regions, years, summary(slug,year), ratios(slug,year),
  *            recs(slug,year), statement(slug,year,tab), audited(slug,year) }
  *   auth:  { signIn, signOut, getUser, isAdmin }
- *   importFile(file, regionSlug, year, audited): Promise<result>
+ *   importFile(file, regionSlug, year?, audited, onStep?): Promise<result>
  *   regenerate(regionSlug, year): Promise<result>
+ *   client(): Promise<InsForgeClient>   // raw SDK client
+ * Set APBD_CONFIG.lazy = true to skip preloading the dashboard data.
  * ========================================================================== */
 (function () {
   const cfg = (typeof window !== 'undefined' && window.APBD_CONFIG) || null;
@@ -186,13 +188,20 @@
   };
 
   // ---- admin import (upload -> storage -> invoke import-report) ----
-  function fileToBase64(file) {
-    return new Promise((resolve, reject) => {
-      const r = new FileReader();
-      r.onload = () => { const s = String(r.result); resolve(s.slice(s.indexOf(',') + 1)); };
-      r.onerror = reject;
-      r.readAsDataURL(file);
-    });
+  // The self-hosted function runtime cannot load npm:xlsx, so the admin's
+  // browser reads the workbook (SheetJS, official CDN) and sends each sheet as
+  // row arrays — exactly what import-report's parser expects.
+  const XLSX_URL = 'https://cdn.sheetjs.com/xlsx-0.20.3/package/xlsx.mjs';
+  let xlsxMod = null;
+  async function readSheets(file) {
+    if (!xlsxMod) xlsxMod = await import(/* @vite-ignore */ (cfg.xlsxUrl || XLSX_URL));
+    const XLSX = xlsxMod;
+    const wb = XLSX.read(new Uint8Array(await file.arrayBuffer()), { type: 'array' });
+    const sheets = {};
+    for (const name of wb.SheetNames) {
+      sheets[name] = XLSX.utils.sheet_to_json(wb.Sheets[name], { header: 1, raw: true, defval: null, blankrows: true });
+    }
+    return sheets;
   }
   // Edge functions do heavy work (parse + many DB writes) and the long-lived
   // connection to the function host can intermittently drop, surfacing as a
@@ -222,22 +231,28 @@
     }
     throw lastErr || new Error('Function invocation failed');
   }
-  API.importFile = async (file, regionSlug, year, audited) => {
+  // onStep(stage) is optional: 'read' -> 'import' -> 'ai' (used by the admin panel).
+  API.importFile = async (file, regionSlug, year, audited, onStep) => {
     const c = await loadSdk();
+    if (onStep) onStep('read');
     let storageKey = null;
     try {
       const bucket = cfg.storageBucket || 'reports';
-      const key = `${regionSlug}/${year}/${Date.now()}-${file.name}`;
+      const key = `${regionSlug}/${year || 'auto'}/${Date.now()}-${file.name}`;
       const up = await c.storage.from(bucket).upload(key, file);
       storageKey = up?.data?.key || key;
     } catch (_e) { /* storage optional; function parses the inline file */ }
-    const fileBase64 = await fileToBase64(file);
-    // 1) import data (fast; rule-based recs written inline) — retried on transient drops
-    const data = await invokeWithRetry(c, 'import-report', { regionSlug, year, audited: !!audited, fileBase64, fileName: file.name, storageKey });
+    const sheets = await readSheets(file);
+    if (onStep) onStep('import');
+    // 1) import data (fast; rule-based recs written inline) — retried on transient drops.
+    //    year may be omitted: the function then takes it from the workbook.
+    const data = await invokeWithRetry(c, 'import-report', { regionSlug, year: year || undefined, audited: !!audited, sheets, fileName: file.name, storageKey });
     // 2) upgrade to AI recommendations (best-effort; rule-based recs already saved)
+    if (onStep) onStep('ai');
+    data.recSource = 'rule';
     try {
-      const ai = await invokeWithRetry(c, 'generate-recommendations', { regionSlug, year }, 2);
-      if (ai && typeof ai.recommendations === 'number') data.recommendations = ai.recommendations;
+      const ai = await invokeWithRetry(c, 'generate-recommendations', { regionSlug, year: data.year || year }, 2);
+      if (ai && typeof ai.recommendations === 'number') { data.recommendations = ai.recommendations; data.recSource = ai.source || 'ai'; }
     } catch (_e) { /* keep rule-based recs if AI step fails */ }
     return data;
   };
@@ -246,7 +261,12 @@
     return invokeWithRetry(c, 'generate-recommendations', { regionSlug, year }, 3);
   };
 
+  // Raw SDK client, for pages that query directly (admin panel).
+  API.client = loadSdk;
+
   API.refresh = () => hydrate().then(() => true).catch((e) => { console.warn('[APBD] refresh failed:', e); return false; });
-  API.ready = hydrate().then(() => true).catch((e) => { console.warn('[APBD] InsForge hydrate failed, staying in demo mode:', e); return false; });
+  // cfg.lazy: don't preload the whole dashboard dataset (admin panel sets this).
+  API.ready = cfg.lazy ? Promise.resolve(false)
+    : hydrate().then(() => true).catch((e) => { console.warn('[APBD] InsForge hydrate failed, staying in demo mode:', e); return false; });
   window.APBD = API;
 })();

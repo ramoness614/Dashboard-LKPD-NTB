@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Panel Admin — Dashboard APBD NTB</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2032%2032'%3E%3Crect%20width='32'%20height='32'%20rx='7'%20fill='%23111111'/%3E%3Ctext%20x='16'%20y='26'%20font-family='Georgia,serif'%20font-size='27'%20font-weight='700'%20text-anchor='middle'%20fill='white'%3EL%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Lora:wght@500;600;700&family=UnifrakturCook:wght@700&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#F1F5F0;--surface:#FFFFFF;--surface2:#EAF1EA;--border:#DCE6DD;--text:#16271E;--muted:#62736A;--green:#1B6744;--green2:#289865;--gold:#D4AF37;--gold-dark:#7A631A;--red:#C24B33}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);font-family:'Plus Jakarta Sans',system-ui,sans-serif;color:var(--text);min-height:100vh}
+  button,input,select{font-family:inherit;color:inherit}
+  a{color:var(--green);font-weight:700;text-decoration:none}
+  a:hover{text-decoration:underline}
+  .serif{font-family:'Lora',serif}
+  .logo{width:38px;height:38px;border-radius:10px;background:#111;display:flex;align-items:center;justify-content:center;flex:none}
+  .logo span{font-family:'UnifrakturCook','Lora',serif;font-weight:700;font-size:29px;line-height:1;color:#fff}
+  header{position:sticky;top:0;z-index:10;background:rgba(241,245,240,.88);backdrop-filter:blur(8px);border-bottom:1px solid var(--border)}
+  .hdr{max-width:1180px;margin:0 auto;height:64px;padding:0 20px;display:flex;align-items:center;gap:12px}
+  .hdr .title{font-weight:800;font-size:15px}
+  .hdr .sub{font-size:11px;color:var(--muted);font-weight:600;letter-spacing:.3px}
+  .spacer{flex:1}
+  main{max-width:1180px;margin:0 auto;padding:26px 20px 60px}
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:20px}
+  .card h2{font-size:15px;font-weight:800;margin-bottom:4px}
+  .card .hint{font-size:12.5px;color:var(--muted);line-height:1.5}
+  .btn{height:40px;padding:0 16px;border-radius:10px;border:1px solid var(--border);background:var(--surface);font-weight:700;font-size:13px;cursor:pointer;display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
+  .btn:hover{border-color:var(--green2)}
+  .btn.primary{border:0;background:linear-gradient(135deg,var(--green),var(--green2));color:#fff}
+  .btn.primary:disabled{background:var(--muted);cursor:wait}
+  .btn.small{height:32px;padding:0 11px;font-size:12px}
+  .btn:disabled{opacity:.6;cursor:not-allowed}
+  input[type=email],input[type=password],select{height:42px;padding:0 12px;border-radius:10px;border:1px solid var(--border);background:var(--surface2);font-size:13px;font-weight:600;width:100%}
+  select.compact{height:34px;font-size:12.5px}
+  label.lbl{font-size:11.5px;font-weight:700;color:var(--muted);display:block;margin-bottom:5px}
+  .err{color:var(--red);font-size:12.5px;font-weight:600;margin-top:10px}
+  .ok{color:var(--green);font-size:12.5px;font-weight:600}
+  .pill{display:inline-block;font-size:10.5px;font-weight:800;padding:3px 8px;border-radius:6px;white-space:nowrap}
+  .pill.good{background:rgba(40,152,101,.15);color:var(--green2)}
+  .pill.bad{background:rgba(194,75,51,.13);color:var(--red)}
+  .pill.wait{background:var(--surface2);color:var(--muted)}
+  .pill.run{background:rgba(212,175,55,.22);color:var(--gold-dark)}
+  .pill.year{background:var(--surface2);color:var(--text);margin:0 4px 4px 0}
+  .pill.year.aud{background:rgba(40,152,101,.15);color:var(--green)}
+  /* login */
+  .login{max-width:410px;margin:56px auto 0;text-align:center;padding:34px 30px;box-shadow:0 24px 60px -40px rgba(20,40,28,.5)}
+  .login .logo{width:54px;height:54px;border-radius:14px;margin:0 auto 18px}
+  .login .logo span{font-size:41px}
+  .login form{display:flex;flex-direction:column;gap:10px;margin-top:22px;text-align:left}
+  .login .btn.primary{width:100%;height:46px;justify-content:center;margin-top:6px;font-size:14px}
+  .warn{margin-top:14px;font-size:11.5px;line-height:1.45;color:var(--gold-dark);background:rgba(212,175,55,.14);border-radius:10px;padding:9px 11px;text-align:left}
+  /* panel */
+  .grid{display:grid;grid-template-columns:1.35fr 1fr;gap:16px;align-items:start}
+  .stack{display:flex;flex-direction:column;gap:16px}
+  .drop{margin-top:14px;border:2px dashed #cbdccf;border-radius:14px;padding:26px 16px;text-align:center;background:var(--surface2);cursor:pointer;transition:all .15s}
+  .drop.over{border-color:var(--green2);background:rgba(40,152,101,.08)}
+  .drop .big{font-size:26px;line-height:1;margin-bottom:8px}
+  .drop b{font-size:13.5px}
+  .drop .hint{margin-top:4px}
+  .files{margin-top:14px;display:flex;flex-direction:column;gap:8px}
+  .file{display:grid;grid-template-columns:1fr 160px 118px auto;gap:8px;align-items:center;padding:10px 12px;border:1px solid var(--border);border-radius:12px;background:var(--surface)}
+  .file .name{font-size:12.5px;font-weight:700;word-break:break-all}
+  .file .meta{font-size:11px;color:var(--muted);margin-top:2px}
+  .file .res{grid-column:1/-1;font-size:12px;margin-top:2px}
+  .file .x{border:0;background:none;color:var(--muted);font-size:17px;cursor:pointer;padding:0 4px}
+  .actions{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:14px}
+  .check{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:600;color:var(--muted);cursor:pointer}
+  table{width:100%;border-collapse:collapse;font-size:12.5px}
+  th{font-size:10.5px;font-weight:800;letter-spacing:.4px;text-transform:uppercase;color:var(--muted);text-align:left;padding:0 6px 9px;border-bottom:1px solid var(--border)}
+  td{padding:10px 6px;border-bottom:1px solid var(--border);vertical-align:top}
+  td.r,th.r{text-align:right}
+  .muted{color:var(--muted)}
+  .small{font-size:11.5px}
+  .empty{padding:22px;text-align:center;color:var(--muted);font-size:12.5px}
+  .hidden{display:none !important}
+  .who{font-size:12px;color:var(--muted);font-weight:600;text-align:right;line-height:1.3}
+  .who b{color:var(--text);display:block;font-size:12.5px}
+  .spin{display:inline-block;width:12px;height:12px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:sp .7s linear infinite;vertical-align:-2px}
+  @keyframes sp{to{transform:rotate(360deg)}}
+  @media (max-width:900px){.grid{grid-template-columns:1fr}}
+  @media (max-width:620px){
+    .file{grid-template-columns:1fr 1fr}
+    .file .name-wrap{grid-column:1/-1}
+    .hdr .sub,.who{display:none}
+    main{padding:18px 12px 48px}
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="hdr">
+    <div class="logo"><span>L</span></div>
+    <div>
+      <div class="title">Panel Admin</div>
+      <div class="sub">APBD NTB · Unggah Laporan BPK</div>
+    </div>
+    <div class="spacer"></div>
+    <a href="/" class="small">← Dashboard publik</a>
+    <div id="who" class="who hidden"></div>
+    <button id="logoutBtn" class="btn small hidden" type="button">Keluar</button>
+  </div>
+</header>
+
+<main>
+  <!-- loading -->
+  <div id="loading" class="empty"><span class="spin"></span>&nbsp; Memeriksa sesi…</div>
+
+  <!-- not configured -->
+  <div id="noConfig" class="card login hidden">
+    <h1 class="serif" style="font-size:21px">Backend belum terhubung</h1>
+    <p class="hint" style="margin-top:8px">insforge-config.js belum berisi alamat backend dan anon key, jadi panel admin tidak bisa dipakai.</p>
+  </div>
+
+  <!-- login -->
+  <div id="loginView" class="card login hidden">
+    <div class="logo"><span>L</span></div>
+    <h1 class="serif" style="font-size:22px">Masuk Panel Admin</h1>
+    <p class="hint" style="margin-top:8px">Akses terbatas untuk admin terdaftar. Masuk untuk mengunggah laporan BPK terbaru.</p>
+    <form id="loginForm" autocomplete="on">
+      <div><label class="lbl" for="email">Email</label><input id="email" type="email" autocomplete="username" required></div>
+      <div><label class="lbl" for="password">Kata sandi</label><input id="password" type="password" autocomplete="current-password" required></div>
+      <button id="loginBtn" class="btn primary" type="submit">Masuk</button>
+    </form>
+    <div id="loginErr" class="err hidden"></div>
+    <div id="httpWarn" class="warn hidden">⚠ Koneksi belum HTTPS — kata sandi dikirim tanpa enkripsi. Gunakan alamat https:// setelah domain aktif.</div>
+  </div>
+
+  <!-- panel -->
+  <div id="panel" class="hidden">
+    <div style="margin-bottom:18px">
+      <div class="small" style="font-weight:800;letter-spacing:1.2px;text-transform:uppercase;color:var(--green)">● Terhubung</div>
+      <h1 class="serif" style="font-size:26px;margin-top:4px">Unggah Laporan BPK Terbaru</h1>
+    </div>
+    <div class="grid">
+      <div class="stack">
+        <section class="card">
+          <h2>Impor Data Baru</h2>
+          <p class="hint">File Excel laporan BPK berisi 6 sheet: LRA, LPSAL, Neraca, LO, LAK, LPE. Bisa beberapa file sekaligus — daerah dikenali dari nama file (mis. <i>Kabupaten Dompu.xlsx</i>) dan tahun dari isi file. Mengunggah ulang daerah & tahun yang sama akan <b>menggantikan</b> data lamanya.</p>
+          <div id="drop" class="drop" tabindex="0" role="button" aria-label="Pilih file Excel">
+            <div class="big">⬆</div>
+            <b>Seret file .xlsx ke sini atau klik untuk memilih</b>
+            <div class="hint">Maks. 15 MB per file</div>
+          </div>
+          <input id="fileInput" type="file" accept=".xlsx,.xls" multiple class="hidden">
+          <div id="files" class="files"></div>
+          <div id="importBar" class="actions hidden">
+            <label class="check"><input id="audited" type="checkbox" checked> Tandai sebagai data audit BPK</label>
+            <div class="spacer"></div>
+            <button id="clearBtn" class="btn small" type="button">Kosongkan</button>
+            <button id="importBtn" class="btn primary" type="button">Impor &amp; Analisis AI</button>
+          </div>
+          <div id="importSummary" class="ok hidden" style="margin-top:12px"></div>
+        </section>
+
+        <section class="card">
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">
+            <h2 style="margin:0">Riwayat Unggahan</h2><div class="spacer"></div>
+            <button id="reloadBtn" class="btn small" type="button">Muat ulang</button>
+          </div>
+          <div id="history"><div class="empty"><span class="spin"></span></div></div>
+        </section>
+      </div>
+
+      <section class="card">
+        <h2>Status Data per Daerah</h2>
+        <p class="hint" style="margin-bottom:12px">Tahun anggaran yang sudah ada di database. <span class="pill year aud">2025</span> = data audit BPK.</p>
+        <div id="status"><div class="empty"><span class="spin"></span></div></div>
+      </section>
+    </div>
+  </div>
+</main>
+
+<script src="insforge-config.js"></script>
+<script>if (window.APBD_CONFIG) window.APBD_CONFIG.lazy = true;</script>
+<script src="web/insforge-client.js"></script>
+<script src="web/admin.js"></script>
+</body>
+</html>
